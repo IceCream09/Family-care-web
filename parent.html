@@ -3,15 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <title>Parent - Family Care</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui.css">
+  <script type="module">
+    import { provideFluentDesignSystem, fluentButton, fluentCard, fluentAnchor, fluentDivider, fluentProgress } from "https://unpkg.com/@fluentui/web-components";
+    provideFluentDesignSystem().register(fluentButton(), fluentCard(), fluentAnchor(), fluentDivider(), fluentProgress());
+  </script>
   <script defer src="app.js"></script>
 </head>
-<body>
-  <div class="container">
-    <h2>Today's Tasks</h2>
-    <div id="parent-tasks"></div>
-    <a href="album.html" class="btn">View Family Album</a>
-    <a href="index.html" class="btn btn-link">Switch Role</a>
-  </div>
+<body class="ui-shell">
+  <header class="ui-header">
+    <h1 class="ui-title">Family Care</h1>
+    <span class="ui-role">Parent</span>
+  </header>
+
+  <main class="ui-main">
+    <fluent-card class="ui-card">
+      <h2 class="ui-subtitle">Today's Tasks</h2>
+      <div id="parent-tasks" class="ui-section"></div>
+
+      <fluent-divider></fluent-divider>
+
+      <div class="ui-actions">
+        <fluent-anchor href="album.html" appearance="accent">View Family Album</fluent-anchor>
+        <fluent-anchor href="index.html" appearance="neutral">Switch Role</fluent-anchor>
+      </div>
+    </fluent-card>
+  </main>
 </body>
 </html>
