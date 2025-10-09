@@ -3,14 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <title>Family Care - Home</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui.css">
+  <script type="module">
+    import { provideFluentDesignSystem, fluentButton, fluentCard, fluentAnchor, fluentDivider } from "https://unpkg.com/@fluentui/web-components";
+    provideFluentDesignSystem().register(fluentButton(), fluentCard(), fluentAnchor(), fluentDivider());
+  </script>
 </head>
-<body>
-  <div class="container">
-    <h1>Family Care</h1>
-    <p>Please choose your role:</p>
-    <button onclick="location.href='parent.html'">I am a Parent</button>
-    <button onclick="location.href='child.html'">I am a Child</button>
-  </div>
+<body class="ui-shell">
+  <header class="ui-header">
+    <h1 class="ui-title">Family Care</h1>
+  </header>
+
+  <main class="ui-main">
+    <fluent-card class="ui-card">
+      <h2 class="ui-subtitle">Welcome</h2>
+      <p>Please choose your role:</p>
+      <div class="ui-actions">
+        <fluent-anchor href="parent.html" appearance="accent">I am a Parent</fluent-anchor>
+        <fluent-anchor href="child.html" appearance="neutral">I am a Child</fluent-anchor>
+      </div>
+    </fluent-card>
+  </main>
 </body>
 </html>
