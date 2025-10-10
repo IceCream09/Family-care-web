@@ -1,0 +1,13 @@
+{
+  "name": "family-care-api",
+  "version": "1.0.0",
+  "description": "Azure Functions API for Family Care",
+  "scripts": {
+    "start": "func start"
+  },
+  "dependencies": {
+    "@azure/storage-blob": "^12.17.0",
+    "@azure/data-tables": "^13.2.2"
+  },
+  "devDependencies": {}
+}
