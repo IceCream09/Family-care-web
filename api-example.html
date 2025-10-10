@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>API Usage Example - Family Care</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .example {
+      background: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    pre {
+      background: #282c34;
+      color: #abb2bf;
+      padding: 15px;
+      border-radius: 5px;
+      overflow-x: auto;
+    }
+    code {
+      font-family: 'Courier New', monospace;
+    }
+    h1 { color: #f5a623; }
+    h2 { color: #333; }
+  </style>
+</head>
+<body>
+  <h1>Family Care API Usage Examples</h1>
+  
+  <div class="example">
+    <h2>1. Upload a Photo</h2>
+    <p>First, get an upload URL from the API:</p>
+    <pre><code>// Step 1: Get upload URL
+const userId = 'user123';
+const file = /* user selected file */;
+
+const response = await fetch('/api/getUploadUrl', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    userId: userId,
+    filename: file.name,
+    contentType: file.type
+  })
+});
+
+const { uploadUrl, blobPath } = await response.json();
+
+// Step 2: Upload the file directly to Azure Blob Storage
+await fetch(uploadUrl, {
+  method: 'PUT',
+  headers: {
+    'x-ms-blob-type': 'BlockBlob',
+    'Content-Type': file.type
+  },
+  body: file
+});
+
+// Step 3: Log the task with photo path
+await fetch('/api/logTask', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    userId: userId,
+    taskType: 'photo',
+    photoPath: blobPath,
+    note: 'Family photo uploaded'
+  })
+});
+
+console.log('Photo uploaded and logged successfully!');</code></pre>
+  </div>
+
+  <div class="example">
+    <h2>2. Log a Task (Water Intake)</h2>
+    <pre><code>const response = await fetch('/api/logTask', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    userId: 'user123',
+    taskType: 'water',
+    amount: 8,  // 8 glasses
+    date: '2025-10-10',
+    note: 'Daily water intake'
+  })
+});
+
+const result = await response.json();
+console.log(result);
+// { success: true, entityId: '...', message: 'Task logged successfully' }</code></pre>
+  </div>
+
+  <div class="example">
+    <h2>3. Log a Workout</h2>
+    <pre><code>const response = await fetch('/api/logTask', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    userId: 'user123',
+    taskType: 'workout',
+    duration: 30,  // 30 minutes
+    note: 'Morning jog'
+  })
+});
+
+const result = await response.json();
+console.log(result);</code></pre>
+  </div>
+
+  <div class="example">
+    <h2>Complete Example with File Upload</h2>
+    <input type="file" id="photoInput" accept="image/*">
+    <button onclick="uploadPhoto()">Upload Photo</button>
+    <div id="status"></div>
+
+    <script>
+      async function uploadPhoto() {
+        const fileInput = document.getElementById('photoInput');
+        const statusDiv = document.getElementById('status');
+        
+        if (!fileInput.files || !fileInput.files[0]) {
+          statusDiv.textContent = 'Please select a file';
+          return;
+        }
+
+        const file = fileInput.files[0];
+        const userId = 'demo-user';
+        
+        try {
+          statusDiv.textContent = 'Getting upload URL...';
+          
+          // Get upload URL
+          const urlResponse = await fetch('/api/getUploadUrl', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: userId,
+              filename: file.name,
+              contentType: file.type
+            })
+          });
+          
+          if (!urlResponse.ok) {
+            throw new Error('Failed to get upload URL');
+          }
+          
+          const { uploadUrl, blobPath } = await urlResponse.json();
+          
+          statusDiv.textContent = 'Uploading photo...';
+          
+          // Upload to blob storage
+          const uploadResponse = await fetch(uploadUrl, {
+            method: 'PUT',
+            headers: {
+              'x-ms-blob-type': 'BlockBlob',
+              'Content-Type': file.type
+            },
+            body: file
+          });
+          
+          if (!uploadResponse.ok) {
+            throw new Error('Failed to upload photo');
+          }
+          
+          statusDiv.textContent = 'Logging task...';
+          
+          // Log the task
+          const logResponse = await fetch('/api/logTask', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: userId,
+              taskType: 'photo',
+              photoPath: blobPath,
+              note: 'Photo uploaded via web interface'
+            })
+          });
+          
+          if (!logResponse.ok) {
+            throw new Error('Failed to log task');
+          }
+          
+          statusDiv.textContent = '✅ Photo uploaded and logged successfully!';
+          statusDiv.style.color = 'green';
+          
+        } catch (error) {
+          statusDiv.textContent = '❌ Error: ' + error.message;
+          statusDiv.style.color = 'red';
+        }
+      }
+    </script>
+  </div>
+
+  <div class="example">
+    <h2>Environment Setup</h2>
+    <p>To use these APIs, ensure the following environment variable is set in your Azure Static Web App:</p>
+    <ul>
+      <li><strong>STORAGE_CONNECTION</strong>: Your Azure Storage connection string</li>
+    </ul>
+    <p>Example format:</p>
+    <pre><code>DefaultEndpointsProtocol=https;AccountName=youraccountname;AccountKey=youraccountkey;EndpointSuffix=core.windows.net</code></pre>
+  </div>
+</body>
+</html>
