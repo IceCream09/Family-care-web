@@ -5,9 +5,11 @@ A family task management and photo album application built with Azure Static Web
 ## Features
 
 - **Task Management**: Parents can assign tasks, children can add tasks
+- **Cloud-Synced Tasks**: Tasks are shared across devices via Azure Table Storage
 - **Photo Album**: Complete tasks by uploading photos to a family album
-- **Persistent Storage**: Backend APIs for storing photos and task logs in Azure
+- **Persistent Storage**: Backend APIs for storing photos, tasks, and task logs in Azure
 - **Cross-Device Access**: Data stored in Azure is accessible from any device
+- **Offline Fallback**: Uses localStorage when backend is unavailable
 
 ## Architecture
 
@@ -19,9 +21,69 @@ A family task management and photo album application built with Azure Static Web
 ### Backend (NEW!)
 - Azure Functions (Node.js 18) for serverless API
 - Azure Blob Storage for photos
-- Azure Table Storage for task logs
+- Azure Table Storage for tasks and task logs
 
 ## API Endpoints
+
+### GET /api/tasks?family=<familyId>
+Retrieves all tasks for a family.
+
+**Response:**
+```json
+{
+  "tasks": [
+    {
+      "taskId": "uuid",
+      "familyId": "qu-family",
+      "title": "Water plants",
+      "forWho": "Mom",
+      "done": false,
+      "createdAt": "2025-10-10T12:00:00.000Z",
+      "completedAt": null,
+      "note": "",
+      "photoPath": "",
+      "lastUpdatedAt": "2025-10-10T12:00:00.000Z"
+    }
+  ]
+}
+```
+
+### POST /api/tasks
+Creates a new task for a family.
+
+**Request:**
+```json
+{
+  "familyId": "qu-family",
+  "title": "Water plants",
+  "forWho": "Mom",
+  "note": "Optional note"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "task": { /* task object */ }
+}
+```
+
+### PUT /api/tasks
+Updates an existing task (e.g., mark as done).
+
+**Request:**
+```json
+{
+  "familyId": "qu-family",
+  "taskId": "uuid",
+  "done": true,
+  "completedAt": "2025-10-10T12:30:00.000Z"
+}
+```
+
+### DELETE /api/tasks?taskId=<id>&family=<familyId>
+Deletes a task.
 
 ### POST /api/getUploadUrl
 Generates a secure, time-limited URL for uploading photos.
@@ -130,6 +192,7 @@ npx http-server -p 8080
 ├── style.css           # Main styles
 ├── ui.css              # UI framework styles
 ├── api/                # Backend API
+│   ├── tasks/          # Task management endpoints
 │   ├── getUploadUrl/   # Photo upload URL generator
 │   ├── logTask/        # Task logging endpoint
 │   ├── host.json       # Azure Functions config
@@ -145,6 +208,11 @@ npx http-server -p 8080
 - Path format: `{userId}/{YYYY-MM-DD}/{ISO-timestamp}-{filename}`
 
 ### Table Storage
+- Table: `Tasks`
+- PartitionKey: `familyId`
+- RowKey: `taskId` (UUID v4)
+- Properties: title, forWho, done, createdAt, completedAt, note, photoPath, lastUpdatedAt
+
 - Table: `Logs`
 - PartitionKey: `userId`
 - RowKey: `{ISO-timestamp}_{UUID}`

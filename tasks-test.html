@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tasks API Testing - Family Care</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      color: #0078d4;
+    }
+    .section {
+      background: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .section h2 {
+      margin-top: 0;
+      color: #333;
+      border-bottom: 2px solid #0078d4;
+      padding-bottom: 10px;
+    }
+    input, textarea, button {
+      padding: 10px;
+      margin: 5px 0;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    button {
+      background: #0078d4;
+      color: white;
+      cursor: pointer;
+      border: none;
+      padding: 10px 20px;
+    }
+    button:hover {
+      background: #005a9e;
+    }
+    .input-group {
+      margin: 10px 0;
+    }
+    .input-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 600;
+      color: #555;
+    }
+    .input-group input, .input-group textarea {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .response {
+      background: #f8f8f8;
+      padding: 15px;
+      margin: 15px 0;
+      border-left: 4px solid #0078d4;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .task-item {
+      background: #f9f9f9;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+      border-left: 4px solid #28a745;
+    }
+    .task-item.done {
+      border-left-color: #6c757d;
+      opacity: 0.7;
+    }
+    .task-item h4 {
+      margin: 0 0 5px 0;
+      color: #333;
+    }
+    .task-item p {
+      margin: 3px 0;
+      color: #666;
+      font-size: 13px;
+    }
+    .task-actions button {
+      padding: 5px 10px;
+      margin-right: 5px;
+      font-size: 12px;
+    }
+    .success {
+      color: #28a745;
+    }
+    .error {
+      color: #dc3545;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧪 Tasks API Testing Interface</h1>
+  <p>Testing the cloud-synced tasks API for Family Care application. All tasks use familyId: <strong>qu-family</strong></p>
+
+  <!-- GET Tasks Section -->
+  <div class="section">
+    <h2>📋 Get All Tasks</h2>
+    <button onclick="getTasks()">Get Tasks for qu-family</button>
+    <div id="tasks-list"></div>
+    <div id="get-response" class="response" style="display: none;"></div>
+  </div>
+
+  <!-- Create Task Section -->
+  <div class="section">
+    <h2>➕ Create New Task</h2>
+    <div class="input-group">
+      <label>Task Title:</label>
+      <input type="text" id="new-title" placeholder="e.g., Water the plants" value="Water the plants">
+    </div>
+    <div class="input-group">
+      <label>For Who:</label>
+      <input type="text" id="new-forWho" placeholder="e.g., Mom" value="Mom">
+    </div>
+    <div class="input-group">
+      <label>Note (optional):</label>
+      <textarea id="new-note" rows="2" placeholder="Optional note about the task"></textarea>
+    </div>
+    <button onclick="createTask()">Create Task</button>
+    <div id="create-response" class="response" style="display: none;"></div>
+  </div>
+
+  <!-- Update Task Section -->
+  <div class="section">
+    <h2>✏️ Update Task</h2>
+    <div class="input-group">
+      <label>Task ID:</label>
+      <input type="text" id="update-taskId" placeholder="UUID of the task to update">
+    </div>
+    <div class="input-group">
+      <label>
+        <input type="checkbox" id="update-done"> Mark as Done
+      </label>
+    </div>
+    <div class="input-group">
+      <label>Title (optional):</label>
+      <input type="text" id="update-title" placeholder="New title">
+    </div>
+    <div class="input-group">
+      <label>Note (optional):</label>
+      <textarea id="update-note" rows="2" placeholder="Updated note"></textarea>
+    </div>
+    <button onclick="updateTask()">Update Task</button>
+    <div id="update-response" class="response" style="display: none;"></div>
+  </div>
+
+  <!-- Delete Task Section -->
+  <div class="section">
+    <h2>🗑️ Delete Task</h2>
+    <div class="input-group">
+      <label>Task ID:</label>
+      <input type="text" id="delete-taskId" placeholder="UUID of the task to delete">
+    </div>
+    <button onclick="deleteTask()">Delete Task</button>
+    <div id="delete-response" class="response" style="display: none;"></div>
+  </div>
+
+  <script>
+    const FAMILY_ID = 'qu-family';
+
+    function showResponse(elementId, data, isError = false) {
+      const el = document.getElementById(elementId);
+      el.style.display = 'block';
+      el.className = 'response ' + (isError ? 'error' : 'success');
+      el.textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function getTasks() {
+      try {
+        const response = await fetch(`/api/tasks?family=${FAMILY_ID}`);
+        const data = await response.json();
+        
+        if (response.ok) {
+          showResponse('get-response', data);
+          renderTasks(data.tasks || []);
+        } else {
+          showResponse('get-response', data, true);
+        }
+      } catch (error) {
+        showResponse('get-response', { error: error.message }, true);
+      }
+    }
+
+    function renderTasks(tasks) {
+      const container = document.getElementById('tasks-list');
+      if (tasks.length === 0) {
+        container.innerHTML = '<p>No tasks found. Create one to get started!</p>';
+        return;
+      }
+
+      let html = '<h3>Current Tasks:</h3>';
+      tasks.forEach(task => {
+        html += `
+          <div class="task-item ${task.done ? 'done' : ''}">
+            <h4>${task.title} ${task.done ? '✅' : ''}</h4>
+            <p><strong>For:</strong> ${task.forWho}</p>
+            <p><strong>Task ID:</strong> ${task.taskId}</p>
+            <p><strong>Created:</strong> ${new Date(task.createdAt).toLocaleString()}</p>
+            ${task.completedAt ? `<p><strong>Completed:</strong> ${new Date(task.completedAt).toLocaleString()}</p>` : ''}
+            ${task.note ? `<p><strong>Note:</strong> ${task.note}</p>` : ''}
+            <div class="task-actions">
+              <button onclick="fillUpdateForm('${task.taskId}', '${task.title}')">Edit</button>
+              <button onclick="fillDeleteForm('${task.taskId}')">Delete</button>
+            </div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    function fillUpdateForm(taskId, title) {
+      document.getElementById('update-taskId').value = taskId;
+      document.getElementById('update-title').value = title;
+      window.scrollTo({ top: document.querySelector('.section:nth-of-type(3)').offsetTop, behavior: 'smooth' });
+    }
+
+    function fillDeleteForm(taskId) {
+      document.getElementById('delete-taskId').value = taskId;
+      window.scrollTo({ top: document.querySelector('.section:nth-of-type(4)').offsetTop, behavior: 'smooth' });
+    }
+
+    async function createTask() {
+      const title = document.getElementById('new-title').value.trim();
+      const forWho = document.getElementById('new-forWho').value.trim();
+      const note = document.getElementById('new-note').value.trim();
+
+      if (!title || !forWho) {
+        alert('Please fill in both title and "for who" fields');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            familyId: FAMILY_ID,
+            title: title,
+            forWho: forWho,
+            note: note
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          showResponse('create-response', data);
+          // Clear form
+          document.getElementById('new-title').value = '';
+          document.getElementById('new-forWho').value = '';
+          document.getElementById('new-note').value = '';
+          // Refresh task list
+          setTimeout(getTasks, 500);
+        } else {
+          showResponse('create-response', data, true);
+        }
+      } catch (error) {
+        showResponse('create-response', { error: error.message }, true);
+      }
+    }
+
+    async function updateTask() {
+      const taskId = document.getElementById('update-taskId').value.trim();
+      const done = document.getElementById('update-done').checked;
+      const title = document.getElementById('update-title').value.trim();
+      const note = document.getElementById('update-note').value.trim();
+
+      if (!taskId) {
+        alert('Please enter a task ID');
+        return;
+      }
+
+      const updates = { familyId: FAMILY_ID, taskId: taskId };
+      if (done) {
+        updates.done = true;
+        updates.completedAt = new Date().toISOString();
+      }
+      if (title) updates.title = title;
+      if (note) updates.note = note;
+
+      try {
+        const response = await fetch('/api/tasks', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updates)
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          showResponse('update-response', data);
+          // Refresh task list
+          setTimeout(getTasks, 500);
+        } else {
+          showResponse('update-response', data, true);
+        }
+      } catch (error) {
+        showResponse('update-response', { error: error.message }, true);
+      }
+    }
+
+    async function deleteTask() {
+      const taskId = document.getElementById('delete-taskId').value.trim();
+
+      if (!taskId) {
+        alert('Please enter a task ID');
+        return;
+      }
+
+      if (!confirm(`Are you sure you want to delete task ${taskId}?`)) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/tasks?family=${FAMILY_ID}&taskId=${taskId}`, {
+          method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          showResponse('delete-response', data);
+          // Clear form
+          document.getElementById('delete-taskId').value = '';
+          // Refresh task list
+          setTimeout(getTasks, 500);
+        } else {
+          showResponse('delete-response', data, true);
+        }
+      } catch (error) {
+        showResponse('delete-response', { error: error.message }, true);
+      }
+    }
+
+    // Load tasks on page load
+    window.addEventListener('DOMContentLoaded', getTasks);
+  </script>
+</body>
+</html>
