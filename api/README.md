@@ -9,6 +9,124 @@ This directory contains Azure Functions for the Family Care application, providi
 
 ## API Endpoints
 
+### GET /api/tasks
+
+Retrieves all tasks for a family.
+
+**Query Parameters:**
+- `family` (required): Family ID (e.g., "qu-family")
+
+**Response:**
+```json
+{
+  "tasks": [
+    {
+      "taskId": "uuid",
+      "familyId": "qu-family",
+      "title": "string",
+      "forWho": "string",
+      "done": boolean,
+      "createdAt": "ISO-timestamp",
+      "completedAt": "ISO-timestamp" | null,
+      "note": "string",
+      "photoPath": "string",
+      "lastUpdatedAt": "ISO-timestamp"
+    }
+  ]
+}
+```
+
+**Details:**
+- Creates a table named "Tasks" if it doesn't exist
+- Uses PartitionKey = familyId for efficient family-based queries
+- Uses RowKey = taskId (UUID v4)
+
+### POST /api/tasks
+
+Creates a new task for a family.
+
+**Request Body:**
+```json
+{
+  "familyId": "qu-family",
+  "title": "string",
+  "forWho": "string",
+  "note": "string" (optional)
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "task": {
+    "taskId": "uuid",
+    "familyId": "qu-family",
+    "title": "string",
+    "forWho": "string",
+    "done": false,
+    "createdAt": "ISO-timestamp",
+    "completedAt": null,
+    "note": "string",
+    "photoPath": "",
+    "lastUpdatedAt": "ISO-timestamp"
+  }
+}
+```
+
+### PUT /api/tasks
+
+Updates an existing task.
+
+**Request Body:**
+```json
+{
+  "familyId": "qu-family",
+  "taskId": "uuid",
+  "title": "string" (optional),
+  "forWho": "string" (optional),
+  "done": boolean (optional),
+  "completedAt": "ISO-timestamp" (optional),
+  "note": "string" (optional),
+  "photoPath": "string" (optional)
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "task": {
+    "taskId": "uuid",
+    "familyId": "qu-family",
+    "title": "string",
+    "forWho": "string",
+    "done": boolean,
+    "createdAt": "ISO-timestamp",
+    "completedAt": "ISO-timestamp" | null,
+    "note": "string",
+    "photoPath": "string",
+    "lastUpdatedAt": "ISO-timestamp"
+  }
+}
+```
+
+### DELETE /api/tasks
+
+Deletes a task.
+
+**Query Parameters:**
+- `family` (required): Family ID
+- `taskId` (required): Task ID
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Task deleted successfully"
+}
+```
+
 ### POST /api/getUploadUrl
 
 Generates a short-lived SAS URL for uploading photos to Azure Blob Storage.
